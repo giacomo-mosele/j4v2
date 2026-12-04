@@ -75,7 +75,7 @@ class Gara(db.Model):
     top_n_squadre_nascoste = db.Column(db.Integer, nullable = False)
 
     problemi = db.relationship("Problema", backref = "gara", lazy = True, order_by = "Problema.id")
-    squadre = db.relationship("Squadra", backref = "gara", lazy = True, order_by = "Squadra.id")
+    squadre = db.relationship("Squadra", backref = "gara", lazy = True, order_by = "Squadra.ordine, Squadra.id")
     submissions = db.relationship("Submission", backref = "gara", lazy = True, order_by = "Submission.unix_time")
 
     @property
@@ -148,6 +148,7 @@ class Squadra(db.Model):
     id = db.Column(db.Integer, primary_key = True)
     nome = db.Column(db.String(64), nullable = False)
     gara_id = db.Column(db.Integer, db.ForeignKey("gara.id", name = "fk_squadra_gara"), nullable = False)
+    ordine = db.Column(db.Integer, nullable = False, default = 0, server_default = "0")
     email = db.Column(db.String(64), nullable = True)
 
     is_ospite = db.Column(db.Boolean, nullable = False, default = False)

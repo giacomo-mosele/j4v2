@@ -210,6 +210,20 @@
             </section>
             </div>
         </details>
+
+        <details class="management-dropdown mt-4">
+            <summary>Importa una gara da file JSON</summary>
+            <div class="dropdown-panel">
+                <form method="post" action="{{ url_for('importa_json_gara') }}" enctype="multipart/form-data" class="py-3">
+                    {{ importa_gara_form.hidden_tag() }}
+                    <div class="mb-3">
+                        <label for="gara-json-file" class="form-label">File JSON</label>
+                        <input class="form-control" type="file" id="gara-json-file" name="file" accept=".json,application/json" required>
+                    </div>
+                    <button class="btn btn-primary" type="submit">Importa gara</button>
+                </form>
+            </div>
+        </details>
     {% endif %}
 
     {% if current_user.ruolo >= 1 %}

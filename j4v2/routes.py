@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
-from flask import render_template, redirect, url_for, flash, abort, request, jsonify
+from flask import render_template, redirect, url_for, flash, abort, request, jsonify, make_response
 from flask_login import login_user, logout_user, current_user, login_required
 from j4v2 import app, db, bcrypt
 from j4v2.models import *
@@ -9,9 +9,11 @@ from j4v2.forms import LoginForm, RegistrationForm, RequestForm, UserManagementF
 from j4v2.utils import *
 from j4v2.classifica_builder import *
 from sqlalchemy import or_
+from sqlalchemy.exc import SQLAlchemyError
 
 import random
 import string
+import json
 
 
 def get_gara_approvata_or_404(gara_id):
@@ -215,6 +217,58 @@ def get_classifica_table(id):
         "squadre_nascoste": min(gara.top_n_squadre_nascoste, gara.numero_squadre - gara.numero_ospiti),
         "numero_squadre_non_ospiti": gara.numero_squadre - gara.numero_ospiti
     })
+
+
+@app.route("/gare/<id>/esporta")
+def esporta(id):
+    gara = get_gara_approvata_or_404(id)
+    if not gara.is_pubblica:
+        if not current_user.is_authenticated:
+            abort(401)
+        if current_user.ruolo < 1 and current_user not in gara.user_spettatori and current_user != gara.richiedente:
+            abort(403)
+
+    dati = gara_to_dict(gara)
+
+    response = make_response(json.dumps(dati, ensure_ascii = False, indent = 4))
+    response.headers["Content-Type"] = "application/json"
+    response.headers["Content-Disposition"] = (f'attachment; filename="gara_{id}.json"')
+
+    return response
+
+@app.route("/importa_json_gara", methods = ["POST"])
+def importa_json_gara():
+    if not current_user.is_authenticated:
+        abort(401)
+    if current_user.ruolo < 1:
+        abort(403)
+
+    form = CsrfForm()
+    if not form.validate_on_submit():
+        abort(400)
+
+    file = request.files.get("file")
+
+    if file is None or not file.filename:
+        flash("Seleziona un file JSON da caricare.", "warning")
+        return redirect(url_for("area_riservata"))
+
+    try:
+        dati = json.load(file)
+        nuova_gara = costruisci_gara(dati)
+        nuova_gara.richiedente_id = current_user.id
+        db.session.commit()
+    except ValueError as exc:
+        db.session.rollback()
+        flash(f"Impossibile importare il file JSON: {exc}", "danger")
+    except SQLAlchemyError:
+        db.session.rollback()
+        app.logger.exception("Errore durante l'importazione della gara da JSON")
+        flash("Errore durante il salvataggio della gara importata.", "danger")
+    else:
+        flash(f"Gara \"{nuova_gara.titolo}\" importata correttamente.", "success")
+
+    return redirect(url_for("area_riservata"))
 
 
 @app.route("/gare/<id>/gestisci")
@@ -426,10 +480,11 @@ def richiedi_gara():
                 )
                 db.session.add(new_problema)
 
-            for squadra in form.squadre.data:
+            for ordine, squadra in enumerate(form.squadre.data):
                 new_squadra = Squadra(
                     nome = squadra["nome"],
                     gara = new_gara,
+                    ordine = ordine,
                     is_ospite = squadra["is_ospite"],
                     identificativo_squadra = ''.join(random.choices(string.ascii_uppercase, k = 6)),
                     codice_accesso_squadra = ''.join(random.choices(string.digits, k = 6)),
@@ -594,7 +649,8 @@ def area_riservata():
         richieste_account = richieste_account,
         richieste_gare = richieste_gare,
         utenti_per_ruolo = utenti_per_ruolo,
-        gestione_utente_form = UserManagementForm()
+        gestione_utente_form = UserManagementForm(),
+        importa_gara_form = CsrfForm()
     )
 
 @app.route("/utenti/<int:user_id>/<azione>", methods = ["POST"])
