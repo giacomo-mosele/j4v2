@@ -7,6 +7,10 @@
 {% block content %}
     <h1 id="titleH1">Calendario</h1>
 
+    {% if calendario_vuoto %}
+        <p id="noGareP">Attualmente non ci sono gare in programma. Prova a consultare l'<a href="/archivio_gare">archivio</a>.</p>
+    {% endif %}
+
     {% if gare_in_corso %}
         <h1 id="gareAttive">Gare in corso</h1>
         <ul class="gare-ul">

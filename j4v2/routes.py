@@ -127,11 +127,14 @@ def calendario():
     ).all()
     gare_lontane.sort(key = lambda g: g.unix_start)
 
+    calendario_vuoto = not (gare_in_corso or gare_prossime or gare_lontane or gare_da_startare)
+
     return render_template("calendario.html",
         title = "Calendario",
         gare_in_corso = gare_in_corso,
         gare_prossime = gare_prossime,
         gare_future = gare_lontane + gare_da_startare,
+        calendario_vuoto = calendario_vuoto,
         server_time = now_unix
     )
 
