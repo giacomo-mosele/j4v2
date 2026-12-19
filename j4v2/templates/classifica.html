@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="/static/css/classifica.css">
+    <link rel="stylesheet" href="/static/css/classifica.css?v={{ asset_version }}">
 {% endblock %}
 
 {% block content %}
@@ -51,5 +51,5 @@
         const numero_squadre = parseInt("{{ gara.numero_squadre }}");
     </script>
 
-    <script src="/static/js/classifica.js"></script>
+    <script src="/static/js/classifica.js?v={{ asset_version }}"></script>
 {% endblock %}

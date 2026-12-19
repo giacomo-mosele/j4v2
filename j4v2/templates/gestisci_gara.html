@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="/static/css/gestisci_gara_submissions.css">
+    <link rel="stylesheet" href="/static/css/gestisci_gara_submissions.css?v={{ asset_version }}">
 {% endblock %}
 
 {% block content %}
@@ -136,5 +136,5 @@
         const numero_squadre = parseInt("{{ gara.numero_squadre }}");
     </script>
 
-    <script src="/static/js/gestisci_gara.js"></script>
+    <script src="/static/js/gestisci_gara.js?v={{ asset_version }}"></script>
 {% endblock %}

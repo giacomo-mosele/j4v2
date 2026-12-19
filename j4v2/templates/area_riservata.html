@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="/static/css/area_riservata.css">
+    <link rel="stylesheet" href="/static/css/area_riservata.css?v={{ asset_version }}">
 {% endblock %}
 
 {% block content %}
@@ -250,7 +250,7 @@
 {% endblock %}
 
 {% block extra_script %}
-    <script src="{{ url_for('static', filename='js/details_dropdown.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/details_dropdown.js', v=asset_version) }}"></script>
     {% if current_user.ruolo >= 1 %}
         <script>
             document.getElementById("confirm-user-action").addEventListener("show.bs.modal", function (event) {

@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="/static/css/revisiona_gara.css">
+    <link rel="stylesheet" href="/static/css/revisiona_gara.css?v={{ asset_version }}">
 {% endblock %}
 
 {% block content %}
@@ -160,7 +160,7 @@
 {% endblock %}
 
 {% block extra_script %}
-    <script src="{{ url_for('static', filename='js/details_dropdown.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/details_dropdown.js', v=asset_version) }}"></script>
     <script>
         document.getElementById("review-confirmation").addEventListener("show.bs.modal", function (event) {
             const trigger = event.relatedTarget;

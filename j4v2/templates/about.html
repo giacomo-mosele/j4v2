@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="/static/css/about.css">
+    <link rel="stylesheet" href="/static/css/about.css?v={{ asset_version }}">
 {% endblock %}
 
 {% block content %}
@@ -13,7 +13,7 @@
     <p class="testo">Jeiquarta (per gli OG J^4) nasce nell'autunno 2023, quando al Cassini c'è un problema molto concreto da risolvere: "Come gestiamo le gare di matematica interne, senza fare sussate tipo excel o classifiche su carta?"</p>
     <p class="testo">Fortunatamente, un gran sudato che risponde al nome di Mosy, decide di risolvere il problema personalmente. Pur essendo in terza e non avendo la minima idea di come funzioni la programmazione web, scrive una webapp rudimentale che supporta una gara alla volta. Sulla scia di phiquadro e xicubo (il software usato fino al 2022 al Cassini), la chiama J^4 (che diventerà Jeiquarta).</p>
     <p class="testo">Questa prima versione funziona abbastanza bene e viene usata per tre anni in tutte le gare interne del Cassini. Peccato che il codice sia scritto un po' come capita, e sostanzialmente impossibile da debuggare.</p>
-    <img id="coppaBiennio2024" src="/static/images/cb_24.png" alt="prova">
+    <img id="coppaBiennio2024" src="/static/images/cb_24.png?v={{ asset_version }}" alt="prova">
     <p class="testo corsivo">Coppa Biennio 2024: una delle prime gare gestite con Jeiquarta</p>
     <br>
     <p class="testo">Tre anni dopo, nell'autunno 2026, le limitazioni di questa prima versione di Jeiquarta spingono Mosy (un po' meno babbo che nel 2023) a riscrivere tutto il codice, in modo più ordinato e aggiungendo molte feature, tra cui la possibilità di gestire più gare contemporaneamente.</p>

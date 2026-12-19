@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="/static/css/richiedi_gara.css">
+    <link rel="stylesheet" href="/static/css/richiedi_gara.css?v={{ asset_version }}">
 {% endblock %}
 
 {% block content %}
@@ -281,5 +281,5 @@
 {% endblock %}
 
 {% block extra_script %}
-    <script src="/static/js/richiedi_gara.js"></script>
+    <script src="/static/js/richiedi_gara.js?v={{ asset_version }}"></script>
 {% endblock %}

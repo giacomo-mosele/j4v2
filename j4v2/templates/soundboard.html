@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="/static/css/soundboard.css">
+    <link rel="stylesheet" href="/static/css/soundboard.css?v={{ asset_version }}">
 {% endblock %}
 
 {% block content %}
@@ -12,7 +12,7 @@
             <article class="sfx-card">
                 <h2 class="sfx-name">{{ filename.rsplit('.', 1)[0].replace('_', ' ') }}</h2>
                 <audio controls controlslist="nodownload" preload="none" aria-label="Riproduci {{ filename.rsplit('.', 1)[0].replace('_', ' ') }}">
-                    <source src="{{ url_for('static', filename='sfx/' ~ filename) }}" type="audio/mpeg">
+                    <source src="{{ url_for('static', filename='sfx/' ~ filename, v=asset_version) }}" type="audio/mpeg">
                     Il tuo browser non supporta la riproduzione audio.
                 </audio>
             </article>

@@ -6,6 +6,7 @@ from flask_login import LoginManager
 
 from dotenv import load_dotenv
 import os
+import hashlib
 
 app = Flask(__name__)
 
@@ -13,6 +14,26 @@ load_dotenv()
 
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///j4v2.db"
+
+
+# Necessario per il versionamento degli asset statici e per il cache busting
+def calculate_asset_version():
+    digest = hashlib.sha256()
+    static_dir = os.path.join(app.root_path, "static")
+
+    for root, directories, filenames in os.walk(static_dir):
+        directories.sort()
+        for filename in sorted(filenames):
+            path = os.path.join(root, filename)
+            relative_path = os.path.relpath(path, static_dir).replace(os.sep, "/")
+            digest.update(relative_path.encode("utf-8"))
+
+            with open(path, "rb") as asset_file:
+                digest.update(asset_file.read())
+
+    return digest.hexdigest()[:12]
+
+app.config["ASSET_VERSION"] = calculate_asset_version()
 
 valid_themes = {"normal", "christmas"}
 active_theme = os.getenv("ACTIVE_THEME", "normal")

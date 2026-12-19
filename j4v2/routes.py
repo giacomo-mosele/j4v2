@@ -52,8 +52,28 @@ def enforce_ban():
         return redirect(url_for("index"))
 
 @app.context_processor
-def inject_theme():
-    return { "active_theme": app.config["ACTIVE_THEME"] }
+def inject_variables():
+    return {
+        "active_theme": app.config["ACTIVE_THEME"],
+        "asset_version": app.config["ASSET_VERSION"]
+    }
+
+
+@app.after_request
+def prevent_html_cache(response):
+    if response.content_type and response.content_type.startswith("text/html"):
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
+
+
+@app.route("/asset-version")
+def asset_version():
+    response = jsonify(version=app.config["ASSET_VERSION"])
+    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    return response
+
 
 @app.errorhandler(400)
 def bad_request(e):
