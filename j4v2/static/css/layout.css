@@ -25,6 +25,8 @@ body, html {
     padding-top: 55px;
     /*color: var(--j4-text-black);*/
     margin-bottom: 30px;
+    position: relative;
+    z-index: 2;
 }
 
 .navbar {
@@ -62,4 +64,32 @@ body, html {
 
 .content {
     margin-top: 10px;
+}
+
+#snow-particles {
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.snowflake {
+    position: absolute;
+    top: -20px;
+    left: var(--left);
+    color: rgba(255, 255, 255, 0.95);
+    font-size: var(--size);
+    line-height: 1;
+    text-shadow: 0 0 3px rgba(255, 255, 255, 0.8);
+    animation: snow-fall var(--duration) linear var(--delay) infinite;
+}
+
+@keyframes snow-fall {
+    0% {
+        transform: translate3d(0, -20px, 0) rotate(var(--rotation));
+    }
+    100% {
+        transform: translate3d(var(--drift), 100vh, 0) rotate(var(--spin));
+    }
 }

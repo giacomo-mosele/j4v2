@@ -51,6 +51,10 @@ def enforce_ban():
         flash("Accesso all'account negato: sei stato bannato da Jeiquarta. Se pensi che sia un errore, contatta un admin", "danger")
         return redirect(url_for("index"))
 
+@app.context_processor
+def inject_theme():
+    return { "active_theme": app.config["ACTIVE_THEME"] }
+
 @app.errorhandler(400)
 def bad_request(e):
     return render_template("error.html", title = "Richiesta non valida", error = 400, descrizione = "La richiesta inviata al server non è valida.", meme_filename = get_meme_filename()), 400

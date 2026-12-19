@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it" data-theme="{{ active_theme }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no">
@@ -24,6 +24,10 @@
     {% endif %}
 </head>
 <body data-user-role="{{ 'admin' if current_user.is_authenticated and current_user.ruolo > 0 else 'user' }}">
+    {% if active_theme == "christmas" %}
+        <div id="snow-particles" aria-hidden="true"></div>
+    {% endif %}
+
     <div class="site-header">
         <nav class="navbar navbar-expand-md navbar-dark bg-steel">
             <div class="container">
@@ -73,6 +77,10 @@
     </main>
     
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+
+    {% if active_theme == "christmas" %}
+        <script src="/static/js/christmas-snow.js"></script>
+    {% endif %}
 
     <script>
         document.addEventListener("DOMContentLoaded", function () {

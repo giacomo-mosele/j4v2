@@ -14,6 +14,10 @@ load_dotenv()
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///j4v2.db"
 
+valid_themes = {"normal", "christmas"}
+active_theme = os.getenv("ACTIVE_THEME", "normal")
+app.config["ACTIVE_THEME"] = active_theme if active_theme in valid_themes else "normal"
+
 db = SQLAlchemy(app)
 migrate = Migrate(app, db)
 
