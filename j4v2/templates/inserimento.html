@@ -1,0 +1,107 @@
+{% extends "layout.html" %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="/static/css/inserimento.css?v={{ asset_version }}">
+{% endblock %}
+
+{% block content %}
+<div class="team-inserimento-page">
+    <div class="gestisci-header">
+        <h1 id="titleH1">Inserimento squadra</h1>
+        <h2>{{ gara.titolo }}</h2>
+        <h3 class="fw-semibold">{{ squadra.nome }}</h3>
+        <a class="btn btn-outline-danger" href="{{ url_for('team_logout') }}">Logout squadra</a>
+    </div>
+
+    {% if not gara_in_corso %}
+        <div class="alert alert-warning">
+            La gara non è in corso. I risultati possono essere inseriti solo durante la gara.
+        </div>
+    {% else %}
+        <section class="team-inserimento-card" aria-labelledby="inserimento-title">
+            <h2 id="inserimento-title">Inserimento risultati</h2>
+            <form method="post" action="{{ url_for('inserimento_submission') }}">
+                {{ submission_form.csrf_token }}
+                <div class="team-inserimento-fields">
+                    <div>
+                        <label for="problema-numero" class="form-label">Numero problema</label>
+                        <input
+                            id="problema-numero"
+                            name="problema_numero"
+                            type="number"
+                            class="form-control"
+                            min="1"
+                            max="{{ gara.numero_problemi }}"
+                            step="1"
+                            required
+                        >
+                    </div>
+                    <div>
+                        <label for="resultato" class="form-label">Risultato</label>
+                        <input
+                            id="resultato"
+                            name="risultato"
+                            type="number"
+                            class="form-control"
+                            min="0"
+                            max="9999"
+                            step="1"
+                            required
+                        >
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Inserisci risultato</button>
+            </form>
+        </section>
+
+        <section class="team-inserimento-card jolly-zone" aria-labelledby="jolly-title">
+            <h2 id="jolly-title">Scelta del jolly</h2>
+            {% if squadra.jolly_id is not none %}
+                <div class="alert alert-success">Il jolly è già stato scelto.</div>
+            {% elif jolly_disponibile %}
+                <form method="post" action="{{ url_for('inserimento_submission') }}" id="jolly-form">
+                    {{ submission_form.csrf_token }}
+                    <input type="hidden" name="is_jolly" value="on">
+                    <div class="mb-3">
+                        <label for="jolly-problema" class="form-label">Scegli il tuo problema jolly</label>
+                        <input
+                            id="jolly-problema"
+                            name="problema_numero"
+                            type="number"
+                            class="form-control"
+                            min="1"
+                            max="{{ gara.numero_problemi }}"
+                            step="1"
+                            required
+                        >
+                        <div class="form-text">Da 1 a {{ gara.numero_problemi }}</div>
+                    </div>
+                    <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#jolly-confirm-modal">
+                        Imposta come jolly
+                    </button>
+                </form>
+
+                <div class="modal fade" id="jolly-confirm-modal" tabindex="-1" aria-labelledby="jolly-confirm-title" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h2 class="modal-title fs-5" id="jolly-confirm-title">Conferma jolly</h2>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"></button>
+                            </div>
+                            <div class="modal-body">
+                                Vuoi confermare la scelta del jolly? La scelta può essere effettuata una sola volta.
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annulla</button>
+                                <button type="submit" class="btn btn-warning" form="jolly-form">Conferma jolly</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="alert alert-secondary">La finestra di scelta del jolly è terminata.</div>
+            {% endif %}
+        </section>
+    {% endif %}
+</div>
+{% endblock %}

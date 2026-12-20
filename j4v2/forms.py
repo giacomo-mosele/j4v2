@@ -21,6 +21,11 @@ class LoginForm(FlaskForm):
     remember = BooleanField("Ricordami")
     submit = SubmitField("Login")
 
+class TeamLoginForm(FlaskForm):
+    identificativo = StringField("Identificativo squadra", validators = [DataRequired(), Length(min = 6, max = 6)])
+    codice = PasswordField("Codice di accesso", validators = [DataRequired(), Length(min = 6, max = 6)])
+    submit = SubmitField("Accedi come squadra")
+
 class UserManagementForm(FlaskForm):
     azione = HiddenField(
         validators = [

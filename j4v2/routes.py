@@ -1,11 +1,11 @@
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
-from flask import render_template, redirect, url_for, flash, abort, request, jsonify, make_response
+from flask import render_template, redirect, url_for, flash, abort, request, jsonify, make_response, session
 from flask_login import login_user, logout_user, current_user, login_required
 from j4v2 import app, db, bcrypt
 from j4v2.models import *
-from j4v2.forms import LoginForm, RegistrationForm, RequestForm, UserManagementForm, GaraReviewForm, CsrfForm
+from j4v2.forms import LoginForm, RegistrationForm, RequestForm, UserManagementForm, GaraReviewForm, CsrfForm, TeamLoginForm
 from j4v2.utils import *
 from j4v2.classifica_builder import *
 from sqlalchemy import or_
@@ -21,6 +21,16 @@ def get_gara_approvata_or_404(gara_id):
     if not gara or gara.stato == 0:
         abort(404)
     return gara
+
+
+def get_team_auth():
+    return session.get("team_auth")
+
+
+def gara_team_in_corso(gara, now_unix):
+    if gara.unix_start is None or gara.stato not in (1, 2):
+        return False
+    return gara.unix_start <= now_unix <= gara.unix_start + gara.durata * 60 + 3
 
 
 @app.before_request
@@ -55,7 +65,8 @@ def enforce_ban():
 def inject_variables():
     return {
         "active_theme": app.config["ACTIVE_THEME"],
-        "asset_version": app.config["ASSET_VERSION"]
+        "asset_version": app.config["ASSET_VERSION"],
+        "team_auth": get_team_auth()
     }
 
 
@@ -622,6 +633,192 @@ def logout():
     logout_user()
     flash("Disconnessione dall'account effettuata con successo", "success")
     return redirect(url_for("index"))
+
+
+@app.route("/squadra/login", methods = ["GET", "POST"])
+def team_login():
+    team_auth = get_team_auth()
+    if team_auth:
+        return redirect(url_for("inserimento_squadra"))
+
+    form = TeamLoginForm()
+    if form.validate_on_submit():
+        identificativo = form.identificativo.data.strip().upper()
+        codice = form.codice.data.strip()
+        squadra = Squadra.query.filter_by(
+            identificativo_squadra = identificativo,
+            codice_accesso_squadra = codice
+        ).first()
+
+        if not squadra:
+            flash("Credenziali squadra non valide", "danger")
+            return render_template("team_login.html", title = "Login squadra", form = form)
+
+        session.permanent = True
+        session["team_auth"] = {
+            "squadra_id": squadra.id,
+            "gara_id": squadra.gara_id,
+            "squadra_nome": squadra.nome
+        }
+        flash(f"Accesso effettuato come {squadra.nome}", "success")
+        return redirect(url_for("inserimento_squadra"))
+
+    return render_template("team_login.html", title = "Login squadra", form = form)
+
+
+@app.route("/squadra/logout")
+def team_logout():
+    team_auth = get_team_auth()
+    if team_auth:
+        session.pop("team_auth", None)
+        flash("Disconnessione della squadra effettuata con successo", "success")
+    return redirect(url_for("index"))
+
+
+@app.route("/squadra/inserimento")
+def inserimento_squadra():
+    team_auth = get_team_auth()
+    if not team_auth:
+        flash("Per inserire i risultati devi accedere come squadra", "info")
+        return redirect(url_for("team_login"))
+
+    gara_id = team_auth["gara_id"]
+    gara = get_gara_approvata_or_404(gara_id)
+    squadra = Squadra.query.get(team_auth["squadra_id"])
+    if not squadra or squadra.gara_id != gara_id:
+        session.pop("team_auth", None)
+        abort(403)
+
+    now_unix = int(datetime.now(timezone.utc).timestamp())
+    gara_in_corso = gara_team_in_corso(gara, now_unix)
+    jolly_disponibile = (
+        gara_in_corso
+        and squadra.jolly_id is None
+        and now_unix - gara.unix_start < gara.tempo_jolly * 60
+        and (not gara.is_allenamento or squadra.id == gara.squadre[0].id)
+    )
+
+    return render_template(
+        "inserimento.html",
+        title = "Inserimento squadra",
+        gara = gara,
+        squadra = squadra,
+        gara_in_corso = gara_in_corso,
+        jolly_disponibile = jolly_disponibile,
+        submission_form = CsrfForm()
+    )
+
+
+@app.route("/inserimento/submission", methods = ["POST"])
+def inserimento_submission():
+    team_auth = get_team_auth()
+    if not team_auth:
+        abort(401)
+
+    try:
+        numero_problema = int(request.form.get("problema_numero"))
+    except (TypeError, ValueError):
+        abort(400)
+
+    gara_id = team_auth["gara_id"]
+    gara = get_gara_approvata_or_404(gara_id)
+    squadra = Squadra.query.get(team_auth["squadra_id"])
+    if not squadra or squadra.gara_id != gara_id:
+        abort(403)
+
+    form = CsrfForm()
+    if not form.validate_on_submit():
+        abort(400)
+
+    now_unix = int(datetime.now(timezone.utc).timestamp())
+    if not gara_team_in_corso(gara, now_unix):
+        flash("La gara non è in corso", "danger")
+        return redirect(url_for("inserimento_squadra"))
+    if numero_problema < 1 or numero_problema > gara.numero_problemi:
+        abort(400)
+
+    problema = gara.problemi[numero_problema - 1]
+    is_jolly = request.form.get("is_jolly") == "on"
+
+    if is_jolly:
+        if now_unix - gara.unix_start >= gara.tempo_jolly * 60:
+            flash("Il tempo disponibile per scegliere il jolly è terminato", "danger")
+            return redirect(url_for("inserimento_squadra"))
+        if squadra.jolly_id is not None:
+            flash("Il jolly è già stato scelto", "danger")
+            return redirect(url_for("inserimento_squadra"))
+
+        if gara.is_allenamento:
+            if squadra.id != gara.squadre[0].id:
+                flash("Solo il capitano (che compare come primo membro della squadra) può scegliere il jolly", "danger")
+                return redirect(url_for("inserimento_squadra"))
+
+            submissions_precedenti = Submission.query.filter_by(
+                is_enabled = True,
+                gara_id = gara_id,
+                problema_id = problema.id,
+                is_corretta = True
+            ).all()
+            stato_jolly = -1 if submissions_precedenti else 1
+
+            for membro in gara.squadre:
+                membro.jolly_id = problema.id
+                db.session.add(Submission(
+                    gara_id = gara_id,
+                    squadra_id = membro.id,
+                    problema_id = problema.id,
+                    unix_time = now_unix,
+                    risultato = 0,
+                    is_corretta = False,
+                    stato_jolly = stato_jolly,
+                    is_scelta_jolly = True,
+                    is_enabled = True
+                ))
+        else:
+            submissions_precedenti = Submission.query.filter_by(
+                is_enabled = True,
+                gara_id = gara_id,
+                squadra_id = squadra.id,
+                problema_id = problema.id,
+                is_corretta = True
+            ).all()
+            stato_jolly = -1 if submissions_precedenti else 1
+            
+            squadra.jolly_id = problema.id
+            db.session.add(Submission(
+                gara_id = gara_id,
+                squadra_id = squadra.id,
+                problema_id = problema.id,
+                unix_time = now_unix,
+                risultato = 0,
+                is_corretta = False,
+                stato_jolly = stato_jolly,
+                is_scelta_jolly = True,
+                is_enabled = True
+            ))
+    else:
+        try:
+            risultato = int(request.form.get("risultato"))
+        except (TypeError, ValueError):
+            abort(400)
+        if risultato < 0 or risultato > 9999:
+            abort(400)
+
+        db.session.add(Submission(
+            gara_id = gara_id,
+            squadra_id = squadra.id,
+            problema_id = problema.id,
+            unix_time = now_unix,
+            risultato = risultato,
+            is_corretta = risultato == problema.risultato,
+            stato_jolly = 0,
+            is_scelta_jolly = False,
+            is_enabled = True
+        ))
+
+    db.session.commit()
+    flash("Risultato inserito", "success")
+    return redirect(url_for("inserimento_squadra"))
 
 
 @app.route("/area_riservata")

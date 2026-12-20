@@ -1,0 +1,33 @@
+{% extends "layout.html" %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="/static/css/register_login.css?v={{ asset_version }}">
+{% endblock %}
+
+{% block content %}
+    <div class="content-section">
+        <form method="post" action="{{ url_for('team_login') }}">
+            {{ form.hidden_tag() }}
+            <fieldset class="form-group">
+                <legend class="border-bottom mb-4">Accedi come squadra</legend>
+                <div class="form-group">
+                    {{ form.identificativo.label(class="form-control-label") }}
+                    {{ form.identificativo(class="form-control form-control-lg", maxlength="6", autocomplete="off") }}
+                    {% for error in form.identificativo.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                <div class="form-group">
+                    {{ form.codice.label(class="form-control-label") }}
+                    {{ form.codice(class="form-control form-control-lg", maxlength="6", autocomplete="off", inputmode="numeric") }}
+                    {% for error in form.codice.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <div class="form-group">
+                {{ form.submit(class="btn btn-outline-info") }}
+            </div>
+        </form>
+    </div>
+{% endblock content %}

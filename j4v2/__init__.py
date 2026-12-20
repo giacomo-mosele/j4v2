@@ -7,6 +7,7 @@ from flask_login import LoginManager
 from dotenv import load_dotenv
 import os
 import hashlib
+from datetime import timedelta
 
 app = Flask(__name__)
 
@@ -14,6 +15,7 @@ load_dotenv()
 
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///j4v2.db"
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=5)
 
 
 # Necessario per il versionamento degli asset statici e per il cache busting
