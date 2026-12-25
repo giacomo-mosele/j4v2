@@ -127,6 +127,16 @@
             </div>
         </div>
     </div>
+
+    <div class="team-codes-download-section mt-5">
+        <h2>Scarica PDF con i codici di accesso delle squadre</h2>
+        <a
+            class="btn btn-success"
+            href="{{ url_for('scarica_codici_squadre_pdf', id=gara.id) }}"
+        >
+            Scarica codici delle squadre
+        </a>
+    </div>
 {% endblock %}
 
 {% block extra_script %}

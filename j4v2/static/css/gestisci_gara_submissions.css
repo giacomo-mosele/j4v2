@@ -87,6 +87,11 @@
     min-width: 66px;
 }
 
+.team-codes-download-section {
+    margin-top: 32px;
+    padding-top: 24px;
+}
+
 .submission-disattivata-td {
     color: red !important;
     font-weight: bold !important;

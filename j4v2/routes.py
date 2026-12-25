@@ -14,6 +14,14 @@ from sqlalchemy.exc import SQLAlchemyError
 import random
 import string
 import json
+from io import BytesIO
+
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Table, TableStyle
 
 
 def get_gara_approvata_or_404(gara_id):
@@ -326,6 +334,109 @@ def gestisci_gara(id):
         start_form = CsrfForm(),
         submission_form = CsrfForm()
     )
+
+
+@app.route("/gare/<int:id>/gestisci/codici-squadre.pdf")
+def scarica_codici_squadre_pdf(id):
+    gara = get_gara_approvata_or_404(id)
+    if not current_user.is_authenticated:
+        abort(401)
+    if current_user.ruolo < 1 and current_user not in gara.user_controllanti and current_user != gara.richiedente:
+        abort(403)
+
+    pdf_buffer = BytesIO()
+    document = SimpleDocTemplate(
+        pdf_buffer,
+        pagesize = A4,
+        leftMargin = 18 * mm,
+        rightMargin = 18 * mm,
+        topMargin = 18 * mm,
+        bottomMargin = 18 * mm,
+        title = "Codici di accesso squadre",
+        author = "Jeiquarta"
+    )
+
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle(
+        "TeamCodesTitle",
+        parent = styles["Title"],
+        alignment = TA_CENTER,
+        fontName = "Helvetica-Bold",
+        fontSize = 20,
+        leading = 24,
+        spaceAfter = 8
+    )
+    gara_style = ParagraphStyle(
+        "TeamCodesGara",
+        parent = styles["Heading2"],
+        alignment = TA_CENTER,
+        fontName = "Helvetica",
+        fontSize = 13,
+        leading = 16,
+        spaceAfter = 14
+    )
+    table_style = ParagraphStyle(
+        "TeamCodesTable",
+        parent = styles["BodyText"],
+        fontName = "Helvetica",
+        fontSize = 10,
+        leading = 12
+    )
+
+    elements = [
+        Paragraph("Codici di accesso squadre", title_style),
+        Paragraph(gara.titolo, gara_style)
+    ]
+
+    table_data = [[
+        Paragraph("Squadra", table_style),
+        Paragraph("Identificativo", table_style),
+        Paragraph("Codice", table_style)
+    ]]
+    for squadra in gara.squadre:
+        table_data.append([
+            Paragraph(squadra.nome or "", table_style),
+            Paragraph(squadra.identificativo_squadra or "", table_style),
+            Paragraph(squadra.codice_accesso_squadra or "", table_style)
+        ])
+
+    table = Table(
+        table_data,
+        colWidths = [95 * mm, 42 * mm, 37 * mm],
+        repeatRows = 1,
+        hAlign = "CENTER"
+    )
+    table_style_commands = [
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#808080")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTNAME", (0, 1), (-1, -1), "Helvetica"),
+        ("ALIGN", (1, 0), (-1, -1), "CENTER"),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#666666")),
+        ("LEFTPADDING", (0, 0), (-1, -1), 6),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+        ("TOPPADDING", (0, 0), (-1, -1), 7),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+    ]
+    for row_index in range(1, len(table_data)):
+        background = colors.white if row_index % 2 == 1 else colors.HexColor("#e8e8e8")
+        table_style_commands.append(("BACKGROUND", (0, row_index), (-1, row_index), background))
+
+    table.setStyle(TableStyle(table_style_commands))
+    elements.append(table)
+    document.build(elements)
+
+    pdf_buffer.seek(0)
+    safe_title = "".join(
+        character if character.isalnum() or character in ("-", "_") else "_"
+        for character in gara.titolo
+    ).strip("_") or "gara"
+    response = make_response(pdf_buffer.read())
+    response.headers["Content-Type"] = "application/pdf"
+    response.headers["Content-Disposition"] = f'attachment; filename="codici_squadre_{safe_title}.pdf"'
+    return response
+
 
 @app.route("/gare/<id>/gestisci/submissions")
 def gestisci_submissions(id):
